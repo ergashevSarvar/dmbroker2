@@ -21,7 +21,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         // Use the plain text password directly
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getUsername())
-                .password(user.getPasswordOpen()) // Use plain text password
+                .password(user.getPassword()) // Use encrypted password
                 .roles("USER") // Set roles dynamically if needed
                 .build();
     }
