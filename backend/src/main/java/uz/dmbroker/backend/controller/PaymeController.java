@@ -1,3 +1,5 @@
+package uz.dmbroker.backend.controller;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
@@ -12,7 +14,7 @@ import java.util.UUID;
 @RequestMapping("/payme")
 public class PaymeController {
 
-    private static final Long COURSE_PRICE = 2500000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
+    private static final Long COURSE_PRICE = 250000000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
 
     @PostMapping("/payment")
     public ResponseEntity<Map<String, Object>> handlePaymeRequest(@RequestBody String json) {
@@ -51,6 +53,9 @@ public class PaymeController {
             String userId = account.getString("user_id");
             Long amount = params.getLong("amount");
 
+            if(COURSE_PRICE != amount){
+                return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
+            }
             // UUID formatini tekshirish
             if (!isValidUUID(userId)) {
                 return generateErrorResponse(-31050, "Invalid user_id format", jsonObject.getInt("id"));
@@ -81,7 +86,13 @@ public class PaymeController {
             JSONObject params = jsonObject.getJSONObject("params");
             String transactionId = params.getString("id");
 
+            if(COURSE_PRICE != amount){
+                return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
+            }
+
             saveTransaction(transactionId, "pending"); // Tranzaksiyani saqlash
+
+           
 
             return generateSuccessResponse(jsonObject.getInt("id"), Map.of(
                     "create_time", System.currentTimeMillis(),
