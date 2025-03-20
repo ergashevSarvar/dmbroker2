@@ -16,7 +16,7 @@ import java.util.UUID;
 @RequestMapping("/payme")
 public class PaymeController {
 
-    private static final Long COURSE_PRICE = 2500000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
+    private static final Long COURSE_PRICE = 250000000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
 
     @Autowired
     private UserRepository userRepository;
@@ -57,9 +57,9 @@ public class PaymeController {
 
             String userId = account.getString("user_id");
             Long amount = params.getLong("amount");
-System.out.println("amount: " + amount);           
-System.out.println("COURSE_PRICE: " + COURSE_PRICE);           
-            if(COURSE_PRICE != amount){
+            System.out.println("amount: " + amount);
+            System.out.println("COURSE_PRICE: " + COURSE_PRICE);
+            if (COURSE_PRICE != amount) {
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
             }
             // UUID formatini tekshirish
@@ -93,13 +93,12 @@ System.out.println("COURSE_PRICE: " + COURSE_PRICE);
             String transactionId = params.getString("id");
             Long amount = params.getLong("amount");
 
-            if(COURSE_PRICE != amount){
+            if (COURSE_PRICE != amount) {
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
             }
 
             saveTransaction(transactionId, "pending"); // Tranzaksiyani saqlash
 
-            
 
             return generateSuccessResponse(jsonObject.getInt("id"), Map.of(
                     "create_time", System.currentTimeMillis(),
@@ -109,7 +108,7 @@ System.out.println("COURSE_PRICE: " + COURSE_PRICE);
         } catch (JSONException e) {
             return generateErrorResponse(-32600, "Missing required parameters", jsonObject.getInt("id"));
         }
-    } 
+    }
 
     /**
      * 3. Tranzaksiyani bajarish - Pul yechiladi va kursga ruxsat beriladi
@@ -186,7 +185,7 @@ System.out.println("COURSE_PRICE: " + COURSE_PRICE);
         try {
             // Try to parse the userId as a UUID to ensure it's in the correct format
             UUID uuid = UUID.fromString(userId);
-            
+
             // Check if user exists in the database
             return userRepository.findById(userId).isPresent();
         } catch (IllegalArgumentException e) {
