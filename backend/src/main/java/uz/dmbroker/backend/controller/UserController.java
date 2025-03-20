@@ -11,7 +11,7 @@ import java.util.Map;
 
 @RestController
 @CrossOrigin
-@RequestMapping("api/v1/user")
+@RequestMapping("/v1/user")
 @RequiredArgsConstructor
 public class UserController {
 

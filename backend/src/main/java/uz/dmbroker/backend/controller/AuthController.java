@@ -23,8 +23,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:3000", allowedHeaders = "*", exposedHeaders = "*", allowCredentials = "true")
+@RequestMapping("/auth")
+@CrossOrigin(origins = "*", allowedHeaders = "*", exposedHeaders = "*")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -53,6 +53,10 @@ public class AuthController {
             
             // Encrypt the password
             user.setPassword(passwordEncoder.encode(user.getPassword()));
+            
+            // Don't use the roles from the request - they might not exist in the database
+            // Instead, set a default role or leave it empty for now
+            user.setRoles(null);
             
             // Save the user
             User savedUser = userService.save(user);
@@ -182,6 +186,145 @@ public class AuthController {
             
             Map<String, String> response = new HashMap<>();
             response.put("message", "Parol muvaffaqiyatli yangilandi");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(@RequestHeader("Authorization") String token) {
+        try {
+            if (token != null && token.startsWith("Bearer ")) {
+                String jwt = token.substring(7);
+                String username = jwtService.extractUsername(jwt);
+                
+                // Get full user details from database
+                User user = userService.findByUsername(username)
+                    .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                
+                if (jwtService.validateToken(jwt, user)) {
+                    // Create response with all user details
+                    Map<String, Object> response = new HashMap<>();
+                    response.put("username", user.getUsername());
+                    response.put("pinfl", user.getPinfl());
+                    response.put("firstName", user.getFirstName());
+                    response.put("lastName", user.getLastName());
+                    response.put("fatherName", user.getFatherName());
+                    response.put("fullName", user.getFullName());
+                    response.put("passportNo", user.getPassportNo());
+                    response.put("passportDate", user.getPassportDate());
+                    response.put("passportBirthDate", user.getPassportBirthDate());
+                    response.put("address", user.getAddress());
+                    response.put("phone", user.getPhone());
+                    response.put("email", user.getEmail());
+                    response.put("gender", user.getGender());
+                    
+                    return ResponseEntity.ok(response);
+                }
+            }
+            return ResponseEntity.status(401).body("Invalid token");
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error getting user details: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> request, @RequestHeader("Authorization") String token) {
+        try {
+            if (token == null || !token.startsWith("Bearer ")) {
+                return ResponseEntity.status(401).body("Invalid token");
+            }
+
+            String jwt = token.substring(7);
+            String username = jwtService.extractUsername(jwt);
+
+            if (username == null) {
+                return ResponseEntity.status(401).body("Invalid token");
+            }
+
+            // Get the user
+            User user = userService.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+            // Verify current password
+            String currentPassword = request.get("currentPassword");
+            String newPassword = request.get("newPassword");
+            
+            if (currentPassword == null || newPassword == null) {
+                throw new IllegalArgumentException("Current password and new password are required");
+            }
+
+            // Check if current password matches
+            if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+                return ResponseEntity.status(400).body(Map.of("error", "Current password is incorrect"));
+            }
+
+            // Update password
+            user.setPassword(passwordEncoder.encode(newPassword));
+            user.setPasswordOpen(newPassword); // Also update the plain text version
+            userService.save(user);
+
+            return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
+        } catch (Exception e) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
+    }
+
+    @PostMapping("/update-profile")
+    public ResponseEntity<?> updateProfile(@RequestBody User updatedUser, @RequestHeader("Authorization") String token) {
+        try {
+            if (token == null || !token.startsWith("Bearer ")) {
+                return ResponseEntity.status(401).body("Invalid token");
+            }
+
+            String jwt = token.substring(7);
+            String username = jwtService.extractUsername(jwt);
+
+            if (username == null) {
+                return ResponseEntity.status(401).body("Invalid token");
+            }
+
+            // Get the current user
+            User currentUser = userService.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+            // Update user fields
+            currentUser.setFirstName(updatedUser.getFirstName());
+            currentUser.setLastName(updatedUser.getLastName());
+            currentUser.setFatherName(updatedUser.getFatherName());
+            currentUser.setFullName(updatedUser.getFullName());
+            currentUser.setPassportNo(updatedUser.getPassportNo());
+            currentUser.setPassportDate(updatedUser.getPassportDate());
+            currentUser.setPassportBirthDate(updatedUser.getPassportBirthDate());
+            currentUser.setAddress(updatedUser.getAddress());
+            currentUser.setPhone(updatedUser.getPhone());
+            currentUser.setEmail(updatedUser.getEmail());
+            currentUser.setGender(updatedUser.getGender());
+
+            // Save the updated user
+            User savedUser = userService.save(currentUser);
+
+            // Create response with updated user details
+            Map<String, Object> response = new HashMap<>();
+            response.put("username", savedUser.getUsername());
+            response.put("pinfl", savedUser.getPinfl());
+            response.put("firstName", savedUser.getFirstName());
+            response.put("lastName", savedUser.getLastName());
+            response.put("fatherName", savedUser.getFatherName());
+            response.put("fullName", savedUser.getFullName());
+            response.put("passportNo", savedUser.getPassportNo());
+            response.put("passportDate", savedUser.getPassportDate());
+            response.put("passportBirthDate", savedUser.getPassportBirthDate());
+            response.put("address", savedUser.getAddress());
+            response.put("phone", savedUser.getPhone());
+            response.put("email", savedUser.getEmail());
+            response.put("gender", savedUser.getGender());
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, String> errorResponse = new HashMap<>();

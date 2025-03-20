@@ -8,6 +8,8 @@ import uz.dmbroker.backend.entity.User;
 import uz.dmbroker.backend.repository.UserRepo;
 import uz.dmbroker.backend.service.UserService;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
@@ -19,5 +21,8 @@ public class UserServiceImpl implements UserService {
         return userRepo.save(user);
     }
 
-
+    @Override
+    public Optional<User> findByUsername(String username) {
+        return userRepo.findByUsername(username);
+    }
 }

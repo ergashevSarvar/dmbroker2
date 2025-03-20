@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())  // Disable CSRF for APIs
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // Explicitly apply CORS
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll()  // Allow all auth endpoints
+                        .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints
                         .anyRequest().authenticated() // Secure all other endpoints
                 )
                 .sessionManagement(session -> session
@@ -61,7 +61,11 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
+        configuration.setAllowedOrigins(Arrays.asList(
+            "https://deklarantlar.uz", 
+            "http://deklarantlar.uz", 
+            "http://localhost:3000"
+        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
         configuration.setAllowedHeaders(Arrays.asList(
             "Authorization", 
@@ -79,7 +83,7 @@ public class SecurityConfig {
             "Access-Control-Allow-Credentials",
             "Access-Control-Allow-Headers"
         ));
-        configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(true); // Keep this set to true to allow Authorization header
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
