@@ -2,9 +2,11 @@ package uz.dmbroker.backend.controller;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import uz.dmbroker.backend.repository.UserRepository;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +16,10 @@ import java.util.UUID;
 @RequestMapping("/payme")
 public class PaymeController {
 
-    private static final Long COURSE_PRICE = 250000000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
+    private static final Long COURSE_PRICE = 2500000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
+
+    @Autowired
+    private UserRepository userRepository;
 
     @PostMapping("/payment")
     public ResponseEntity<Map<String, Object>> handlePaymeRequest(@RequestBody String json) {
@@ -52,7 +57,8 @@ public class PaymeController {
 
             String userId = account.getString("user_id");
             Long amount = params.getLong("amount");
-
+System.out.println("amount: " + amount);           
+System.out.println("COURSE_PRICE: " + COURSE_PRICE);           
             if(COURSE_PRICE != amount){
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
             }
@@ -85,6 +91,7 @@ public class PaymeController {
         try {
             JSONObject params = jsonObject.getJSONObject("params");
             String transactionId = params.getString("id");
+            Long amount = params.getLong("amount");
 
             if(COURSE_PRICE != amount){
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
@@ -92,7 +99,7 @@ public class PaymeController {
 
             saveTransaction(transactionId, "pending"); // Tranzaksiyani saqlash
 
-           
+            
 
             return generateSuccessResponse(jsonObject.getInt("id"), Map.of(
                     "create_time", System.currentTimeMillis(),
@@ -176,9 +183,16 @@ public class PaymeController {
     }
 
     private boolean userExists(String userId) {
-        // We're simplifying for now - always returning true
-        // In a real implementation, we would check if the user exists in the database
-        return true;
+        try {
+            // Try to parse the userId as a UUID to ensure it's in the correct format
+            UUID uuid = UUID.fromString(userId);
+            
+            // Check if user exists in the database
+            return userRepository.findById(userId).isPresent();
+        } catch (IllegalArgumentException e) {
+            // If userId is not a valid UUID format
+            return false;
+        }
     }
 
     private void saveTransaction(String transactionId, String status) {
