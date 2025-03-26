@@ -16,7 +16,7 @@ import java.util.UUID;
 @RequestMapping("/payme")
 public class PaymeController {
 
-    private static final Long COURSE_PRICE = 250000000L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
+    private static final Long COURSE_PRICE = 2500000L*100L; // Kurs narxi tiyinda (100000 tiyinda = 10000 so'm)
 
     @Autowired
     private UserRepository userRepository;
@@ -59,7 +59,8 @@ public class PaymeController {
             Long amount = params.getLong("amount");
             System.out.println("amount: " + amount);
             System.out.println("COURSE_PRICE: " + COURSE_PRICE);
-            if (COURSE_PRICE != amount) {
+            System.out.println("COURSE_PRICE != amount: " + (COURSE_PRICE.equals(amount)));
+            if (!COURSE_PRICE.equals(amount)) {
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
             }
             // UUID formatini tekshirish
@@ -93,7 +94,7 @@ public class PaymeController {
             String transactionId = params.getString("id");
             Long amount = params.getLong("amount");
 
-            if (COURSE_PRICE != amount) {
+            if (!COURSE_PRICE.equals(amount)) {
                 return generateErrorResponse(-31001, "Incorrect amount", jsonObject.getInt("id"));
             }
 
