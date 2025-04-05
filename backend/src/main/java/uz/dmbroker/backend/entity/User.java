@@ -37,6 +37,18 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "PINFL", length = 14)
     private String pinfl;
 
+    @Column(name = "STIR", length = 20)
+    private String stir;
+
+    @Column(name = "COMPANY_NAME", length = 255)
+    private String companyName;
+
+    @Column(name = "COMPANY_TYPE", length = 50)
+    private String companyType;
+
+    @Column(name = "EDUCATION", length = 255)
+    private String education;
+
     @Column(name = "FIRSTNAME", length = 600)
     private String firstName;
 
@@ -138,5 +150,37 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Override
     public boolean isEnabled() {
         return true;
+    }
+
+    public String getStir() {
+        return stir;
+    }
+
+    public void setStir(String stir) {
+        this.stir = stir;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public String getCompanyType() {
+        return companyType;
+    }
+
+    public void setCompanyType(String companyType) {
+        this.companyType = companyType;
+    }
+
+    public String getEducation() {
+        return education;
+    }
+
+    public void setEducation(String education) {
+        this.education = education;
     }
 }

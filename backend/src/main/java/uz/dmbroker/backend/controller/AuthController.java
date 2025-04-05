@@ -208,6 +208,7 @@ public class AuthController {
                 if (jwtService.validateToken(jwt, user)) {
                     // Create response with all user details
                     Map<String, Object> response = new HashMap<>();
+                    response.put("id", user.getId());
                     response.put("username", user.getUsername());
                     response.put("pinfl", user.getPinfl());
                     response.put("firstName", user.getFirstName());

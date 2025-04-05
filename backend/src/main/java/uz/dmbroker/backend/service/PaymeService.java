@@ -19,6 +19,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class PaymeService {
@@ -50,18 +51,18 @@ public class PaymeService {
         }
         
         PaymentLog paymentLog = paymentLogOptional.get();
-        result.put("status", paymentLog.getPaymentStatus());
+        result.put("status", paymentLog.getStatusPayment());
         result.put("amount", paymentLog.getAmount());
         result.put("created_date", paymentLog.getCreatedDate());
         result.put("last_modified_date", paymentLog.getLastModifiedDate());
-        result.put("state", paymentLog.getState());
+        result.put("state", paymentLog.getStatusPayment());
         
         // Additional processing for successful payments
-        if ("SUCCESS".equals(paymentLog.getPaymentStatus())) {
+        if ("SUCCESS".equals(paymentLog.getStatusPayment())) {
             // Update user subscription status if needed
-            updateUserSubscription(paymentLog.getUserId());
+            // updateUserSubscription(paymentLog.getUserId());
             result.put("message", "Payment successful");
-        } else if ("CANCELLED".equals(paymentLog.getPaymentStatus())) {
+        } else if ("CANCELLED".equals(paymentLog.getStatusPayment())) {
             result.put("message", "Payment was cancelled");
             result.put("reason", paymentLog.getCancelReason());
         } else {
@@ -175,73 +176,75 @@ public class PaymeService {
     /**
      * CreateTransaction - Create transaction record
      */
+    
     private ResponseEntity<Object> createTransaction(JSONObject jsonObject) {
         try {
             // Validate request
             if (!jsonObject.has("id") || !jsonObject.has("method") || !jsonObject.has("params")) {
                 return PaymeUtil.errorResponse(-32600, "Invalid request", jsonObject.optInt("id"));
             }
-            
+
             JSONObject params = jsonObject.getJSONObject("params");
             if (!params.has("id") || !params.has("time") || !params.has("amount") || !params.has("account")) {
                 return PaymeUtil.errorResponse(-32600, "Invalid request parameters", jsonObject.optInt("id"));
             }
-            
+
             JSONObject account = params.getJSONObject("account");
             if (!account.has("user_id")) {
                 return PaymeUtil.errorResponse(-32600, "Missing user_id parameter", jsonObject.optInt("id"));
             }
-            
+
             // Get values
             String transactionId = params.getString("id");
             String userId = account.getString("user_id");
             BigDecimal amount = new BigDecimal(params.getString("amount"));
             // Convert from tiyin to sum (1 sum = 100 tiyin)
             amount = amount.divide(new BigDecimal("100"));
-            
-            // Check for existing transaction
-            Optional<PaymentLog> existingTransaction = paymentLogRepository.findByTransactionId(transactionId);
-            if (existingTransaction.isPresent()) {
-                PaymentLog log = existingTransaction.get();
-                
-                // If transaction exists with confirmed status
-                if ("SUCCESS".equals(log.getPaymentStatus())) {
-                    return PaymeUtil.errorResponse(-31050, "Transaction already exists", jsonObject.optInt("id"));
-                }
-            }
-            
             // Validate amount
-            if (!amount.equals(COURSE_PRICE)) {
+            if (amount.compareTo(COURSE_PRICE) != 0) {
                 return PaymeUtil.errorResponse(-31001, "Incorrect amount", jsonObject.optInt("id"));
             }
-            
+
             // Validate user
             Optional<User> userOptional = userRepository.findById(userId);
             if (userOptional.isEmpty()) {
                 return PaymeUtil.errorResponse(-31051, "User not found", jsonObject.optInt("id"));
             }
-            
+
+            // Check for existing transaction
+            Optional<PaymeTransaction> existingTransaction = paymeTransactionRepository.findByTransactionId(transactionId);
+            if (existingTransaction.isPresent()) {
+                PaymeTransaction transaction = existingTransaction.get();
+                return generateSuccessResponse(jsonObject.optInt("id"), Map.of(
+                        "create_time", transaction.getCreatedDate().toEpochMilli(),
+                        "transaction", transaction.getId().toString(),
+                        "amount", transaction.getAmount(),
+                        "user_id", transaction.getUserId().toString(),
+                        "state", transaction.getStatusPayment()
+                ));
+            }
+
             // Create transaction record
             Date createTime = new Date();
-            PaymentLog paymentLog = new PaymentLog();
-            paymentLog.setUserId(userId);
-            paymentLog.setTransactionId(transactionId);
-            paymentLog.setAmount(amount);
-            paymentLog.setPaymentMethod("PAYME");
-            paymentLog.setPaymentStatus("PENDING");
-            paymentLog.setState(1); // Created
-            paymentLogRepository.save(paymentLog);
-            
+            PaymeTransaction transaction = new PaymeTransaction();
+            transaction.setTransactionId(transactionId);
+            transaction.setUserId(UUID.fromString(userId));
+            transaction.setAmount(amount);
+            transaction.setStatusPayment(1); // Created
+            paymeTransactionRepository.save(transaction);
+
             // Return response
             JSONObject result = new JSONObject();
-            JSONObject transaction = new JSONObject();
-            transaction.put("create_time", createTime.getTime());
-            transaction.put("transaction", paymentLog.getId().toString());
-            transaction.put("state", 1);
-            result.put("result", transaction);
-            
+            JSONObject transactionInfo = new JSONObject();
+            transactionInfo.put("create_time", createTime.getTime());
+            transactionInfo.put("transaction", transaction.getId().toString());
+            transactionInfo.put("amount", amount);
+            transactionInfo.put("user_id", transaction.getUserId().toString());
+            transactionInfo.put("state", 1);
+            result.put("result", transactionInfo);
+
             return ResponseEntity.ok(result.toMap());
-            
+
         } catch (Exception e) {
             return PaymeUtil.errorResponse(-32400, "System error", jsonObject.optInt("id"));
         }
@@ -274,13 +277,13 @@ public class PaymeService {
             PaymentLog paymentLog = transactionOptional.get();
             
             // Check if transaction was canceled
-            if ("CANCELLED".equals(paymentLog.getPaymentStatus())) {
+            if ("CANCELLED".equals(paymentLog.getStatusPayment())) {
                 return PaymeUtil.errorResponse(-31052, "Transaction was canceled", jsonObject.optInt("id"));
             }
             
             // Update transaction status
-            paymentLog.setPaymentStatus("SUCCESS");
-            paymentLog.setState(2); // Confirmed
+            // paymentLog.setPaymentStatus("SUCCESS");
+            // paymentLog.setState(2); // Confirmed
             Date performTime = new Date();
             paymentLogRepository.save(paymentLog);
             
@@ -331,15 +334,15 @@ public class PaymeService {
             
             // Determine cancel state
             int state;
-            if ("SUCCESS".equals(paymentLog.getPaymentStatus())) {
+            if ("SUCCESS".equals(paymentLog.getStatusPayment())) {
                 state = -2; // Canceled after perform
             } else {
                 state = -1; // Canceled before perform
             }
             
             // Update transaction status
-            paymentLog.setPaymentStatus("CANCELLED");
-            paymentLog.setState(state);
+            // paymentLog.setPaymentStatus("CANCELLED");
+            // paymentLog.setState(state);
             paymentLog.setCancelReason(String.valueOf(reason));
             Date cancelTime = new Date();
             paymentLogRepository.save(paymentLog);
@@ -364,47 +367,32 @@ public class PaymeService {
      */
     private ResponseEntity<Object> checkTransaction(JSONObject jsonObject) {
         try {
-            // Validate request
             if (!jsonObject.has("id") || !jsonObject.has("method") || !jsonObject.has("params")) {
                 return PaymeUtil.errorResponse(-32600, "Invalid request", jsonObject.optInt("id"));
             }
-            
+
             JSONObject params = jsonObject.getJSONObject("params");
             if (!params.has("id")) {
                 return PaymeUtil.errorResponse(-32600, "Missing transaction id", jsonObject.optInt("id"));
             }
-            
-            // Get values
+
             String transactionId = params.getString("id");
-            
-            // Find transaction
-            Optional<PaymentLog> transactionOptional = paymentLogRepository.findByTransactionId(transactionId);
+
+            Optional<PaymeTransaction> transactionOptional = paymeTransactionRepository.findByTransactionId(transactionId);
             if (transactionOptional.isEmpty()) {
                 return PaymeUtil.errorResponse(-31003, "Transaction not found", jsonObject.optInt("id"));
             }
-            
-            PaymentLog paymentLog = transactionOptional.get();
-            
-            // Prepare response
+
+            PaymeTransaction transaction = transactionOptional.get();
+
             JSONObject result = new JSONObject();
-            JSONObject transaction = new JSONObject();
-            
-            // Set state
-            int state = paymentLog.getState();
-            transaction.put("state", state);
-            transaction.put("transaction", paymentLog.getId().toString());
-            
-            // Set timestamps based on state
-            if (state == 1 || state == 2 || state == -1 || state == -2) {
-                transaction.put("create_time", paymentLog.getCreatedDate().getTime());
-                transaction.put("perform_time", state == 2 || state == -2 ? paymentLog.getLastModifiedDate().getTime() : 0);
-                transaction.put("cancel_time", state == -1 || state == -2 ? paymentLog.getLastModifiedDate().getTime() : 0);
-                transaction.put("reason", paymentLog.getCancelReason() != null ? Integer.parseInt(paymentLog.getCancelReason()) : null);
-            }
-            
-            result.put("result", transaction);
+            JSONObject transactionInfo = new JSONObject();
+            transactionInfo.put("transaction", transaction.getTransactionId());
+            transactionInfo.put("state", transaction.getStatusPayment());
+
+            result.put("result", transactionInfo);
             return ResponseEntity.ok(result.toMap());
-            
+
         } catch (Exception e) {
             return PaymeUtil.errorResponse(-32400, "System error", jsonObject.optInt("id"));
         }
@@ -431,10 +419,10 @@ public class PaymeService {
         return true; // Placeholder
     }
 
-    public PaymeTransaction createTransaction(Long userId, String transactionId) {
+    public PaymeTransaction createTransaction(String userId, String transactionId) {
         // Implement logic to create a new transaction
         PaymeTransaction transaction = new PaymeTransaction();
-        transaction.setUserId(userId);
+        transaction.setUserId(UUID.fromString(userId)); // Convert String to UUID
         transaction.setTransactionId(transactionId);
         transaction.setStatusPayment(0); // Initial status
         return paymeTransactionRepository.save(transaction);
@@ -453,5 +441,13 @@ public class PaymeService {
             transaction.setStatusPayment(status);
             paymeTransactionRepository.save(transaction);
         }
+    }
+
+    private ResponseEntity<Object> generateSuccessResponse(int id, Map<String, Object> result) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("jsonrpc", "2.0");
+        response.put("id", id);
+        response.put("result", result);
+        return ResponseEntity.ok(response);
     }
 } 
