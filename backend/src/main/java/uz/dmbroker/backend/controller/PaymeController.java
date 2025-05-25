@@ -174,7 +174,7 @@ public class PaymeController {
                 if (tn.getAmount().compareTo(amount) == 0 && existingUserId.equals(userId)) {
                     // Agar barcha qiymatlar mos kelsa, tranzaksiya ma'lumotlarini qaytarish
                     Map<String, Object> response = new HashMap<>();
-                    response.put("create_time", tn.getCreatedDate().toEpochMilli());
+                    response.put("create_time", tn.getInstime().toEpochMilli());
                     response.put("transaction", tn.getTransactionId());
                     response.put("state", tn.getStatusPayment());
                     response.put("id", tn.getId().toString());
@@ -216,13 +216,13 @@ public class PaymeController {
             // Yangi tranzaksiya yaratish
             PaymeTransaction transaction = new PaymeTransaction();
             Instant now = Instant.now();
-            transaction.setCreatedDate(now);
-            transaction.setUpdTime(now);
+            transaction.setInstime(now);
+            transaction.setUpdtime(now);
             transaction.setTransactionId(transactionId);
             transaction.setPaymeMethod(jsonObject.getString("method"));
             transaction.setUserId(UUID.fromString(userId));
             transaction.setAmount(amount);
-            transaction.setInsUser(userId);
+            transaction.setInsuser(userId);
             transaction.setStatusPayment(1);
             paymeTransactionRepository.save(transaction);
     
@@ -259,7 +259,7 @@ public class PaymeController {
             // Agar tranzaksiya allaqachon bajarilgan bo'lsa, avvalgi ma'lumotlarni qaytaramiz
             if (transaction.getStatusPayment() == 2) {
                 return generateSuccessResponse(jsonObject.getInt("id"), Map.of(
-                        "create_time", transaction.getCreatedDate().toEpochMilli(),
+                        "create_time", transaction.getInstime().toEpochMilli(),
                         "perform_time", transaction.getPerformTime().toEpochMilli(),
                         "transaction", transaction.getTransactionId(),
                         "state", 2 // Holat: 2 - bajarilgan
@@ -271,13 +271,13 @@ public class PaymeController {
             transaction.setPerformTime(now);
             transaction.setPaymeMethod("performTransaction");
             transaction.setStatusPayment(2); // Holatni 2 - bajarilgan qilib o'zgartiramiz
-            transaction.setUpdTime(now); // Yangilanish vaqtini saqlaymiz
+            transaction.setUpdtime(now); // Yangilanish vaqtini saqlaymiz
     
             paymeTransactionRepository.save(transaction);
     
             // Yangi tranzaksiya bajarilganda ma'lumot qaytaramiz
             return generateSuccessResponse(jsonObject.getInt("id"), Map.of(
-                    "create_time", transaction.getCreatedDate().toEpochMilli(),
+                    "create_time", transaction.getInstime().toEpochMilli(),
                     "perform_time", now.toEpochMilli(),
                     "transaction", transaction.getTransactionId(),
                     "state", 2
@@ -325,7 +325,7 @@ private ResponseEntity<Map<String, Object>> cancelTransaction(JSONObject jsonObj
             transaction.setStatusPayment(-1);
             transaction.setCancelTime(now);
             transaction.setReason(reason);
-            transaction.setUpdTime(now);
+            transaction.setUpdtime(now);
             transaction.setPaymeMethod("cancelTransaction");
             paymeTransactionRepository.save(transaction);
 
@@ -366,7 +366,7 @@ private ResponseEntity<Map<String, Object>> cancelTransaction(JSONObject jsonObj
             // Eng so'nggi paymeMethod bo'yicha tranzaksiya topiladi
             PaymeTransaction lastTransaction = transactionList.get(transactionList.size() - 1);
     
-           long createTime = lastTransaction.getPerformTime() != null ? lastTransaction.getPerformTime().toEpochMilli() : lastTransaction.getCreatedDate().toEpochMilli();
+           long createTime = lastTransaction.getPerformTime() != null ? lastTransaction.getPerformTime().toEpochMilli() : lastTransaction.getInstime().toEpochMilli();
             int state = lastTransaction.getStatusPayment();
             long performTime = lastTransaction.getPerformTime() != null ? lastTransaction.getPerformTime().toEpochMilli() : 0;
             long cancelTime = lastTransaction.getCancelTime() != null ? lastTransaction.getCancelTime().toEpochMilli() : 0;
@@ -433,7 +433,7 @@ private ResponseEntity<Map<String, Object>> cancelTransaction(JSONObject jsonObj
             List<Map<String, Object>> transactionsList = new ArrayList<>();
             
             for (PaymeTransaction tx : transactions) {
-                long createTime = tx.getCreatedDate().toEpochMilli();
+                long createTime = tx.getInstime().toEpochMilli();
                 // Only include transactions within the specified time range
                 if (createTime >= from && createTime <= to) {
                     Map<String, Object> txMap = new HashMap<>();

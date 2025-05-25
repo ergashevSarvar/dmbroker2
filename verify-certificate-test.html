@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Validation Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.05);
+        }
+        .test-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 5px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+        .error {
+            color: #e74c3c;
+            background-color: #fadbd8;
+        }
+        .success {
+            color: #27ae60;
+            background-color: #d5f5e3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Certificate Validation Test</h1>
+        
+        <div class="test-section">
+            <div class="test-title">1. Test Direct API Access</div>
+            <div class="input-group">
+                <label for="cert-number">Certificate Number:</label>
+                <input type="text" id="cert-number" value="AA202520001" placeholder="Enter certificate number">
+            </div>
+            <div class="input-group">
+                <label for="api-url">API URL:</label>
+                <input type="text" id="api-url" value="https://api.deklarantlar.uz/certificate/" placeholder="Enter API base URL">
+            </div>
+            <button id="test-api">Test API Access</button>
+            <div class="result" id="api-result">Results will appear here...</div>
+        </div>
+        
+        <div class="test-section">
+            <div class="test-title">2. Test Frontend Route Access</div>
+            <div class="input-group">
+                <label for="frontend-url">Frontend URL:</label>
+                <input type="text" id="frontend-url" value="https://deklarantlar.uz" placeholder="Enter frontend base URL">
+            </div>
+            <div class="input-group">
+                <label for="verify-path">Verify Path:</label>
+                <input type="text" id="verify-path" value="/verify/" placeholder="Enter verify path">
+            </div>
+            <button id="open-verify">Open Certificate Page</button>
+            <div class="input-group">
+                <label for="test-routes">Other Routes to Test:</label>
+                <button id="test-root">Test Root (/))</button>
+                <button id="test-cert-validation">Test /certificate-validation</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <div class="test-title">3. Network Configuration Test</div>
+            <button id="test-network">Test Network Configuration</button>
+            <div class="result" id="network-result">Results will appear here...</div>
+        </div>
+        
+        <div class="test-section">
+            <div class="test-title">4. Browser Information</div>
+            <div class="result" id="browser-info"></div>
+        </div>
+    </div>
+
+    <script>
+        // Test API Access
+        document.getElementById('test-api').addEventListener('click', async () => {
+            const resultElem = document.getElementById('api-result');
+            resultElem.classList.remove('error', 'success');
+            resultElem.textContent = 'Testing API...';
+            
+            const certNumber = document.getElementById('cert-number').value.trim();
+            const apiUrl = document.getElementById('api-url').value.trim();
+            
+            if (!certNumber || !apiUrl) {
+                resultElem.textContent = 'Please provide both certificate number and API URL';
+                resultElem.classList.add('error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${apiUrl}${certNumber}`);
+                const data = await response.json();
+                
+                resultElem.textContent = `Status: ${response.status}\nResponse: ${JSON.stringify(data, null, 2)}`;
+                
+                if (response.ok) {
+                    resultElem.classList.add('success');
+                } else {
+                    resultElem.classList.add('error');
+                }
+            } catch (error) {
+                resultElem.textContent = `Error: ${error.message}`;
+                resultElem.classList.add('error');
+            }
+        });
+        
+        // Open Certificate Page
+        document.getElementById('open-verify').addEventListener('click', () => {
+            const frontendUrl = document.getElementById('frontend-url').value.trim();
+            const verifyPath = document.getElementById('verify-path').value.trim();
+            const certNumber = document.getElementById('cert-number').value.trim();
+            
+            if (!frontendUrl || !verifyPath || !certNumber) {
+                alert('Please provide frontend URL, verify path, and certificate number');
+                return;
+            }
+            
+            window.open(`${frontendUrl}${verifyPath}${certNumber}`, '_blank');
+        });
+        
+        // Test Root Route
+        document.getElementById('test-root').addEventListener('click', () => {
+            const frontendUrl = document.getElementById('frontend-url').value.trim();
+            window.open(frontendUrl, '_blank');
+        });
+        
+        // Test Certificate Validation Route
+        document.getElementById('test-cert-validation').addEventListener('click', () => {
+            const frontendUrl = document.getElementById('frontend-url').value.trim();
+            window.open(`${frontendUrl}/certificate-validation`, '_blank');
+        });
+        
+        // Test Network Configuration
+        document.getElementById('test-network').addEventListener('click', async () => {
+            const resultElem = document.getElementById('network-result');
+            resultElem.classList.remove('error', 'success');
+            resultElem.textContent = 'Testing network configuration...';
+            
+            try {
+                // Test CORS
+                resultElem.textContent += '\n\nTesting CORS configuration...';
+                try {
+                    const apiUrl = document.getElementById('api-url').value.trim();
+                    const certNumber = document.getElementById('cert-number').value.trim();
+                    const corsResponse = await fetch(`${apiUrl}${certNumber}`, {
+                        method: 'OPTIONS',
+                        headers: {
+                            'Origin': 'https://test-origin.com'
+                        }
+                    });
+                    
+                    const corsHeaders = {
+                        'Access-Control-Allow-Origin': corsResponse.headers.get('Access-Control-Allow-Origin'),
+                        'Access-Control-Allow-Methods': corsResponse.headers.get('Access-Control-Allow-Methods'),
+                        'Access-Control-Allow-Headers': corsResponse.headers.get('Access-Control-Allow-Headers')
+                    };
+                    
+                    resultElem.textContent += `\nCORS Headers: ${JSON.stringify(corsHeaders, null, 2)}`;
+                    
+                    if (corsHeaders['Access-Control-Allow-Origin']) {
+                        resultElem.textContent += '\nCORS: OK';
+                    } else {
+                        resultElem.textContent += '\nCORS: Missing required headers';
+                    }
+                } catch (error) {
+                    resultElem.textContent += `\nCORS Test Error: ${error.message}`;
+                }
+                
+                // Test DNS resolution
+                resultElem.textContent += '\n\nTesting DNS resolution...';
+                const frontendUrl = document.getElementById('frontend-url').value.trim();
+                const dnsResponse = await fetch(`${frontendUrl}/favicon.ico?_=${Date.now()}`);
+                resultElem.textContent += `\nFrontend DNS: OK (Status: ${dnsResponse.status})`;
+                
+                resultElem.classList.add('success');
+            } catch (error) {
+                resultElem.textContent += `\n\nError: ${error.message}`;
+                resultElem.classList.add('error');
+            }
+        });
+        
+        // Display Browser Information
+        const browserInfoElem = document.getElementById('browser-info');
+        const browserInfo = {
+            'User Agent': navigator.userAgent,
+            'Browser': navigator.appName,
+            'Browser Version': navigator.appVersion,
+            'Cookies Enabled': navigator.cookieEnabled,
+            'Language': navigator.language,
+            'Online': navigator.onLine,
+            'Platform': navigator.platform,
+            'Referrer': document.referrer || 'None',
+            'Screen Resolution': `${window.screen.width} x ${window.screen.height}`,
+            'Window Size': `${window.innerWidth} x ${window.innerHeight}`
+        };
+        
+        browserInfoElem.textContent = Object.entries(browserInfo)
+            .map(([key, value]) => `${key}: ${value}`)
+            .join('\n');
+    </script>
+</body>
+</html> 

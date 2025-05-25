@@ -28,7 +28,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "ID", length = 50)
     private String id;
 
-    @Column(nullable = false, name = "USERNAME", length = 50)
+    @Column(nullable = false, name = "USERNAME", length = 100)
     private String username;
 
     @Column(nullable = false, name = "PASSWORD", length = 100)
@@ -83,7 +83,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "PHONE", length = 20)
     private String phone = "";
 
-    @Column(name = "EMAIL", length = 30)
+    @Column(name = "EMAIL", length = 100)
     private String email;
 
     @Column(name = "IDDEVICE", length = 50)
@@ -92,7 +92,7 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "VERSION", length = 10)
     private String version = "";
 
-    @Column(name = "CATEGORY", length = 2)
+    @Column(name = "CATEGORY", length = 10)
     private String category = "";
 
     @Column(name = "SPECIALTY")
@@ -113,11 +113,27 @@ public class User extends AbstractAuditingEntity implements UserDetails {
     @Column(name = "ORGANIZATION")
     private Integer organization = 0;
 
+    @Column(name = "IS_PIAD")
+    private Integer isPiad = 0;
+
     @Column(name = "JOBTITLE")
     private Integer jobTitle = 0;
 
     @Column(name = "ISCONFIRMED")
     private Integer isConfirmed = 0;
+
+    @Column(name = "START_DATE")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @Temporal(TemporalType.DATE)
+    private Date startDate;
+
+    @Column(name = "FINISH_DATE")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @Temporal(TemporalType.DATE)
+    private Date finishDate;
+
+    @Column(name = "EDUCATION_FINISHED")
+    private Integer educationFinished = 0;
 
     @Column(name = "PHOTO", length = 5242880)
     @Lob

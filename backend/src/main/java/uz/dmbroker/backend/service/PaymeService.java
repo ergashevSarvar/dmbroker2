@@ -216,7 +216,7 @@ public class PaymeService {
             if (existingTransaction.isPresent()) {
                 PaymeTransaction transaction = existingTransaction.get();
                 return generateSuccessResponse(jsonObject.optInt("id"), Map.of(
-                        "create_time", transaction.getCreatedDate().toEpochMilli(),
+                        "create_time", transaction.getInstime().toEpochMilli(),
                         "transaction", transaction.getId().toString(),
                         "amount", transaction.getAmount(),
                         "user_id", transaction.getUserId().toString(),

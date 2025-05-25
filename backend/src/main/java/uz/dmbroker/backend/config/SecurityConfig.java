@@ -36,6 +36,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()  // Allow all auth endpoints
                         .requestMatchers("/payme/**").permitAll()  // Allow all Payme endpoints without authentication
+                        .requestMatchers("/certificate/verify/**").permitAll() // Allow certificate verification endpoint
+                        .requestMatchers("/certificate/download-image/**").permitAll() // Allow certificate download endpoint
+                        .requestMatchers("/certificate/direct-download/**").permitAll() // Allow direct download endpoint
                         .anyRequest().authenticated() // Secure all other endpoints
                 )
                 .sessionManagement(session -> session

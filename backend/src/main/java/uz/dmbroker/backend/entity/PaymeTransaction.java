@@ -1,6 +1,9 @@
 package uz.dmbroker.backend.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import org.hibernate.annotations.UuidGenerator;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -8,6 +11,8 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "payme_transactions")
+@Getter
+@Setter
 public class PaymeTransaction extends AbstractAuditingEntity {
 
     @Id

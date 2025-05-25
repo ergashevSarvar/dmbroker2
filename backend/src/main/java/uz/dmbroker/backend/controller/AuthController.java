@@ -21,6 +21,7 @@ import uz.dmbroker.backend.service.impl.UserDetailsServiceImpl;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/auth")
@@ -48,6 +49,32 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody User user) {
         try {
+            // Username tekshirish (case-insensitive)
+            String username = user.getUsername().toLowerCase();
+            if (userService.existsByUsernameIgnoreCase(username)) {
+                Map<String, String> errorResponse = new HashMap<>();
+                errorResponse.put("error", "username_exists");
+                errorResponse.put("message", "Ushbu loginli foydalanuvchi tizimda mavjud");
+                return ResponseEntity.badRequest().body(errorResponse);
+            }
+
+            // Email tekshirish (case-insensitive)
+            String email = user.getEmail().toLowerCase();
+            if (userService.existsByEmailIgnoreCase(email)) {
+                Map<String, String> errorResponse = new HashMap<>();
+                errorResponse.put("error", "email_exists");
+                errorResponse.put("message", "Ushbu email allaqachon ro'yxatdan o'tgan");
+                return ResponseEntity.badRequest().body(errorResponse);
+            }
+
+            // PINFL tekshirish
+            if (userService.existsByPinfl(user.getPinfl())) {
+                Map<String, String> errorResponse = new HashMap<>();
+                errorResponse.put("error", "pinfl_exists");
+                errorResponse.put("message", "Ushbu PINFL tizimda mavjud");
+                return ResponseEntity.badRequest().body(errorResponse);
+            }
+
             // Save the user's password in plain text for future reference
             user.setPasswordOpen(user.getPassword());
             
@@ -78,28 +105,34 @@ public class AuthController {
         try {
             // Log the incoming request
             System.out.println("Login attempt for username: " + request.getUsername());
-            System.out.println("Request body: " + request);
             
             if (request.getUsername() == null || request.getPassword() == null) {
                 throw new IllegalArgumentException("Username va parol bo'sh bo'lishi mumkin emas");
             }
             
-            // First, check if user exists
-            UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
+            // Case-insensitive username search
+            String username = request.getUsername().toLowerCase();
+            Optional<User> userOptional = userService.findByUsernameIgnoreCase(username);
             
-            // Then try to authenticate
+            if (userOptional.isEmpty()) {
+                throw new BadCredentialsException("Noto'g'ri login yoki parol");
+            }
+            
+            User user = userOptional.get();
+            
+            // Then try to authenticate with the actual username from database
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+                    new UsernamePasswordAuthenticationToken(user.getUsername(), request.getPassword())
             );
             
             // If authentication successful, generate tokens
-            String accessToken = jwtService.generateToken(userDetails);
-            String refreshToken = jwtService.generateRefreshToken(userDetails);
+            String accessToken = jwtService.generateToken(user);
+            String refreshToken = jwtService.generateRefreshToken(user);
             
             // Log successful login
-            System.out.println("Login successful for user: " + request.getUsername());
+            System.out.println("Login successful for user: " + user.getUsername());
             
-            return ResponseEntity.ok(new AuthResponse(accessToken, refreshToken, userDetails.getUsername()));
+            return ResponseEntity.ok(new AuthResponse(accessToken, refreshToken, user.getUsername()));
         } catch (BadCredentialsException e) {
             System.out.println("Bad credentials for user: " + request.getUsername());
             Map<String, String> errorResponse = new HashMap<>();
