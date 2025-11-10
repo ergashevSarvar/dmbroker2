@@ -66,9 +66,14 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList(
-            "https://deklarantlar.uz", 
-            "http://deklarantlar.uz", 
-            "http://localhost:3000"
+            // Production frontend origins
+            "https://deklarantlar.uz",
+            "https://www.deklarantlar.uz",
+            // Allow non-HTTPS variants if needed (not recommended for production)
+            "http://deklarantlar.uz",
+            // Local development origins
+            "http://localhost:3000",
+            "http://127.0.0.1:3000"
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
         configuration.setAllowedHeaders(Arrays.asList(
