@@ -43,6 +43,7 @@ public class CertificateService {
      * @param username The username of the user
      * @return Map with certificate data and education completion status
      */
+    
     @Transactional
     public Map<String, Object> getUserCertificateInfo(String username) {
         Map<String, Object> result = new HashMap<>();
@@ -71,11 +72,17 @@ public class CertificateService {
                 // Set start date to today
                 Date startDate = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
                 
-                // Set finish date to 28.04.2025
-                Calendar calendar = Calendar.getInstance();
-                calendar.clear();
-                calendar.set(2025, Calendar.APRIL, 28); // Month is 0-based in Calendar, so April is 3
-                Date finishDate = calendar.getTime();
+                // Get finish date from user object instead of static date
+                Date finishDate;
+                if (user.getFinishDate() != null) {
+                    finishDate = user.getFinishDate();
+                } else {
+                    // Fallback to default date if user doesn't have finish date set
+                    Calendar calendar = Calendar.getInstance();
+                    calendar.clear();
+                    calendar.set(2025, Calendar.APRIL, 28); // Month is 0-based in Calendar, so April is 3
+                    finishDate = calendar.getTime();
+                }
                 
                 // Generate certificate for the user
                 CertificateDTO newCertificate = generateCertificate(user.getId(), startDate, finishDate);

@@ -169,11 +169,18 @@ public class CertificateController {
             // Set start date to today
             Date startDate = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
             
-            // Set finish date to 28.04.2025
-            Calendar calendar = Calendar.getInstance();
-            calendar.clear();
-            calendar.set(2025, Calendar.APRIL, 28); // Month is 0-based in Calendar, so April is 3
-            Date finishDate = calendar.getTime();
+            // Get finish date from user object instead of static date
+            Date finishDate;
+            if (user.getFinishDate() != null) {
+                finishDate = user.getFinishDate();
+            } else {
+                // Fallback to default date if user doesn't have finish date set
+                Calendar calendar = Calendar.getInstance();
+                calendar.clear();
+                calendar.set(2025, Calendar.APRIL, 28); // Month is 0-based in Calendar, so April is 3
+                finishDate = calendar.getTime();
+            }
+            System.out.println("finishDate: " + finishDate);
             
             CertificateDTO certificate = certificateService.generateCertificate(userId, startDate, finishDate);
             
@@ -349,7 +356,9 @@ public class CertificateController {
             
             // Draw date on the right
             SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
-            String formattedDate = dateFormat.format(certificate.getFinishDate());
+            // Use user's finish date instead of certificate's finish date
+            Date dateToDisplay = user.getFinishDate() != null ? user.getFinishDate() : certificate.getFinishDate();
+            String formattedDate = dateFormat.format(dateToDisplay);
             int dateWidth = g2d.getFontMetrics().stringWidth(formattedDate);
             g2d.drawString("D.A.Yuldashev", background.getWidth() - 200, background.getHeight() - 100);
             g2d.drawString(formattedDate, background.getWidth() - dateWidth - 80, background.getHeight() - 80);

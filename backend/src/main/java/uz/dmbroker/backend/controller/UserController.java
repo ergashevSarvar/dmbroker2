@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import uz.dmbroker.backend.entity.User;
 import uz.dmbroker.backend.service.UserService;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -157,6 +159,59 @@ public class UserController {
             response.put("success", false);
             response.put("error", "update_error");
             response.put("message", "To'lov holatini yangilashda xatolik yuz berdi: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    /**
+     * Foydalanuvchining o'qish boshlanish va tugash sanalarini yangilash
+     * @param username Foydalanuvchi nomi
+     * @param dateRequest O'qish boshlanish va tugash sanalari
+     * @return Yangilangan foydalanuvchi
+     */
+    @PostMapping("/update-dates/{username}")
+    public ResponseEntity<?> updateUserDates(@PathVariable String username, @RequestBody Map<String, String> dateRequest) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            // Foydalanuvchi mavjudligini tekshirish
+            User existingUser = userService.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Foydalanuvchi topilmadi"));
+            
+            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+            
+            // O'qish boshlanish sanasini yangilash
+            String startDateStr = dateRequest.get("startDate");
+            if (startDateStr != null && !startDateStr.isEmpty()) {
+                Date startDate = dateFormat.parse(startDateStr);
+                existingUser.setStartDate(startDate);
+            } else {
+                existingUser.setStartDate(null);
+            }
+            
+            // O'qish tugash sanasini yangilash
+            String finishDateStr = dateRequest.get("finishDate");
+            if (finishDateStr != null && !finishDateStr.isEmpty()) {
+                Date finishDate = dateFormat.parse(finishDateStr);
+                existingUser.setFinishDate(finishDate);
+            } else {
+                existingUser.setFinishDate(null);
+            }
+            
+            // Sanalarni yangilashda to'lov holati va ta'lim tugallanganligini ham avtomatik 1 ga o'zgartirish
+            existingUser.setIsPiad(1);
+            existingUser.setEducationFinished(1);
+            
+            // Foydalanuvchini saqlash
+            User updatedUser = userService.save(existingUser);
+            
+            response.put("success", true);
+            response.put("user", updatedUser);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("error", "update_error");
+            response.put("message", "Sanalarni yangilashda xatolik yuz berdi: " + e.getMessage());
             return ResponseEntity.badRequest().body(response);
         }
     }
